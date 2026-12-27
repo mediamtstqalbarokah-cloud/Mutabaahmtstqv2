@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mutaba'ah Tahfidz — Apple Modern UI</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              dark: '#1D1D1F',
+              gray: '#AAAAAA',
+              muted: '#6E6E73',
+              blue: '#007AFF',
+              blueHover: '#0062CC',
+              green: '#34C759',
+              orange: '#FF9500',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          boxShadow: {
+            'apple-card': '0 16px 40px -12px rgba(0, 0, 0, 0.07), 0 2px 8px rgba(0, 0, 0, 0.03)',
+            'apple-soft': '0 4px 16px -2px rgba(0, 0, 0, 0.05)',
+            'apple-pill': '0 6px 18px rgba(0, 122, 255, 0.28)',
+            'apple-nav': '0 10px 30px -6px rgba(0, 0, 0, 0.12)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Fonts: Inter + Playfair Display (for editorial italic accent like reference) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- jsPDF & AutoTable for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body class="bg-apple-bg text-apple-dark font-sans antialiased selection:bg-apple-blue/15 selection:text-apple-blue min-h-screen">
+
+  <!-- ==================== LOADING OVERLAY ==================== -->
+  <div id="loader" class="hidden fixed inset-0 bg-apple-dark/25 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white/95 px-6 py-4 rounded-2xl shadow-apple-card flex items-center gap-3.5 border border-white">
+      <div class="w-5 h-5 border-2 border-apple-blue border-t-transparent rounded-full animate-spin"></div>
+      <span id="loaderText" class="text-sm font-medium text-apple-dark tracking-tight">Memproses data...</span>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full shadow-apple-card text-sm font-medium text-white flex items-center gap-2 transition-all duration-300">
+    <span id="toastText"></span>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-apple-dark/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-apple-card p-6 text-center border border-black/5">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+      </div>
+      <h3 id="confirmTitle" class="text-lg font-bold text-apple-dark tracking-tight">Konfirmasi</h3>
+      <p id="confirmMessage" class="text-sm text-apple-muted mt-1.5 mb-6 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="confirmCancelBtn" class="py-2.5 px-4 rounded-full bg-apple-bg hover:bg-neutral-200/80 text-apple-dark text-sm font-semibold transition">
+          Batal
+        </button>
+        <button id="confirmOkBtn" class="py-2.5 px-4 rounded-full bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">
+          Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 1: LOGIN (APPLE EDITORIAL STYLE) ==================== -->
+  <div id="loginView" class="min-h-screen flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden">
+    <!-- Subtle ambient light blobs -->
+    <div class="pointer-events-none fixed -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-apple-blue/12 blur-3xl"></div>
+    <div class="pointer-events-none fixed -bottom-32 -right-32 w-[420px] h-[420px] rounded-full bg-apple-gray/25 blur-3xl"></div>
+
+    <div class="w-full max-w-md relative z-10">
+      <!-- Top Brand Eyebrow & Optional Logo -->
+      <div class="text-center mb-5 flex flex-col items-center">
+        <div id="loginLogoWrap" class="hidden w-16 h-16 rounded-2xl bg-white shadow-apple-soft border border-black/[0.05] p-2 mb-3 flex items-center justify-center overflow-hidden">
+          <img id="loginLogoImg" src="" alt="Logo Madrasah" class="w-full h-full object-contain" onerror="document.getElementById('loginLogoWrap').classList.add('hidden')">
+        </div>
+        <p id="loginEyebrow" class="text-[11px] font-bold tracking-[0.22em] uppercase text-apple-dark/70">
+          MADRASAH <span class="font-normal italic">TAHFIDZ SYSTEM</span>
+        </p>
+      </div>
+
+      <!-- Hero Pill & Editorial Heading -->
+      <div class="text-center mb-7">
+        <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-apple-blue text-white text-xs font-semibold shadow-apple-pill mb-4">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          Rekap Bulanan per Halaqah &amp; Kelas
+        </span>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-apple-dark leading-[1.08]">
+          Mutaba'ah <span class="font-serif italic font-semibold text-apple-dark">Tahfidz</span>
+        </h1>
+        <p class="text-sm text-apple-muted mt-2.5">
+          Kelola setoran ziyadah, muroja'ah, dan cetak laporan PDF kelas dalam satu tempat.
+        </p>
+      </div>
+
+      <!-- Mini Floating Feature Chips (Apple UI Showcase Touch) -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-black/[0.05] shadow-apple-soft text-[11px] font-semibold text-apple-dark">
+          <span class="w-2 h-2 rounded-full bg-apple-green"></span> Multi Halaqah
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-black/[0.05] shadow-apple-soft text-[11px] font-semibold text-apple-dark">
+          <span class="w-2 h-2 rounded-full bg-apple-blue"></span> Gabungan per Kelas
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-black/[0.05] shadow-apple-soft text-[11px] font-semibold text-apple-dark">
+          <span class="w-2 h-2 rounded-full bg-apple-dark"></span> PDF Instan
+        </span>
+      </div>
+
+      <!-- Floating White Card -->
+      <div class="bg-white/95 backdrop-blur-xl rounded-[30px] shadow-apple-card p-6 sm:p-8 border border-white">
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="loginUser" class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Username Akun / Halaqah</label>
+            <input type="text" id="loginUser" required placeholder="Contoh: admin atau halaqah1"
+              class="w-full px-4 py-3 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark placeholder:text-apple-gray border border-transparent focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/10 outline-none transition">
+          </div>
+          <div>
+            <label for="loginPass" class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Password</label>
+            <input type="password" id="loginPass" required placeholder="Masukkan password"
+              class="w-full px-4 py-3 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark placeholder:text-apple-gray border border-transparent focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/10 outline-none transition">
+          </div>
+          <button type="submit"
+            class="w-full py-3.5 px-5 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm shadow-apple-pill transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <span>Masuk Aplikasi</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Demo Mode Quick Login Pills -->
+        <div id="demoHints" class="hidden mt-6 pt-5 border-t border-black/[0.06]">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-apple-gray text-center mb-3">
+            Mode Demo — Masuk Cepat
+          </p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickLogin('admin', 'admin123')"
+              class="py-2 px-2.5 rounded-2xl bg-apple-dark hover:bg-black text-white text-xs font-semibold transition">
+              Admin
+            </button>
+            <button type="button" onclick="quickLogin('halaqah1', '123456')"
+              class="py-2 px-2.5 rounded-2xl bg-apple-bg hover:bg-neutral-200/80 text-apple-dark text-xs font-semibold transition">
+              Halaqah 1
+            </button>
+            <button type="button" onclick="quickLogin('halaqah2', '123456')"
+              class="py-2 px-2.5 rounded-2xl bg-apple-bg hover:bg-neutral-200/80 text-apple-dark text-xs font-semibold transition">
+              Halaqah 2
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 2: MAIN APPLICATION (SIDEBAR + BENTO UI) ==================== -->
+  <div id="appView" class="hidden min-h-screen flex bg-apple-bg">
+
+    <!-- DESKTOP SIDEBAR (APPLE FROSTED GLASS) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-68 xl:w-72 shrink-0 sticky top-0 h-screen bg-white/80 backdrop-blur-2xl border-r border-black/[0.06] p-5 justify-between z-30">
+      <div class="space-y-6">
+        <!-- Sidebar Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-11 h-11 rounded-2xl bg-apple-dark text-white flex items-center justify-center shadow-apple-soft shrink-0 overflow-hidden">
+            <img id="headerLogoImg" src="" alt="Logo" class="hidden w-full h-full object-contain bg-white p-1" onerror="this.classList.add('hidden'); document.getElementById('headerLogoFallback').classList.remove('hidden');">
+            <i id="headerLogoFallback" data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="headerTitle" class="font-bold text-apple-dark text-sm tracking-tight truncate">
+                Mutaba'ah Tahfidz
+              </h1>
+              <span id="modeBadge" class="hidden px-1.5 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue text-[9px] font-bold uppercase tracking-wide shrink-0">
+                Demo
+              </span>
+            </div>
+            <p class="text-[11px] text-apple-muted truncate">Sistem Rekap Bulanan</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav class="space-y-1">
+          <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-apple-gray mb-2">Menu Utama</p>
+          <button onclick="switchTab('beranda')" data-tab="beranda"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition bg-apple-dark text-white shadow-apple-soft">
+            <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+            <span>Beranda</span>
+          </button>
+          <button onclick="switchTab('input')" data-tab="input"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark">
+            <i data-lucide="clipboard-edit" class="w-4 h-4 shrink-0"></i>
+            <span>Input Halaqah</span>
+          </button>
+          <button onclick="switchTab('kelas')" data-tab="kelas"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+            <span>Rekap &amp; PDF Kelas</span>
+          </button>
+        </nav>
+
+        <!-- Admin Navigation -->
+        <nav class="admin-only hidden space-y-1 pt-2 border-t border-black/[0.05]">
+          <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-apple-gray mb-2">Administrasi</p>
+          <button onclick="switchTab('santri')" data-tab="santri"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+            <span>Data Santri</span>
+          </button>
+          <button onclick="switchTab('users')" data-tab="users"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+            <span>Akun Halaqah</span>
+          </button>
+          <button onclick="switchTab('settings')" data-tab="settings"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+            <span>Kop PDF &amp; Logo</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- User Profile Card & Logout -->
+      <div class="p-3.5 rounded-3xl bg-apple-bg/90 border border-black/[0.04] space-y-3">
+        <div class="flex items-center gap-3">
+          <div id="userAvatarInitial" class="w-10 h-10 rounded-full bg-apple-blue text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-apple-pill">
+            AD
+          </div>
+          <div class="min-w-0">
+            <p id="userNameText" class="text-xs font-bold text-apple-dark truncate">Pengguna</p>
+            <p id="userBadge" class="text-[11px] text-apple-muted truncate"></p>
+          </div>
+        </div>
+        <button onclick="logout()"
+          class="w-full py-2 px-3 rounded-full bg-white hover:bg-red-50 hover:text-red-600 text-apple-dark text-xs font-semibold flex items-center justify-center gap-1.5 border border-black/[0.05] transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar Akun</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+
+      <!-- MOBILE TOP HEADER -->
+      <header class="lg:hidden sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-black/[0.06] px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-apple-dark text-white flex items-center justify-center shrink-0 overflow-hidden">
+            <img id="mobileLogoImg" src="" alt="Logo" class="hidden w-full h-full object-contain bg-white p-1" onerror="this.classList.add('hidden'); document.getElementById('mobileLogoFallback').classList.remove('hidden');">
+            <i id="mobileLogoFallback" data-lucide="book-open-check" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 id="mobileHeaderTitle" class="font-bold text-apple-dark text-sm tracking-tight truncate">Mutaba'ah Tahfidz</h1>
+            <p id="mobileUserBadge" class="text-[11px] text-apple-muted truncate"></p>
+          </div>
+        </div>
+        <button onclick="logout()" class="p-2 rounded-full bg-apple-bg text-apple-dark hover:bg-red-50 hover:text-red-500 transition" title="Keluar">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </header>
+
+      <!-- MAIN CONTENT CONTAINER -->
+      <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex-1 space-y-6">
+
+      <!-- ==================== TAB 0: BERANDA (MODERN BENTO GRID) ==================== -->
+      <section id="sec-beranda" class="space-y-5">
+        <!-- Hero Greeting & Period Filter -->
+        <div class="bg-white p-5 sm:p-7 rounded-[28px] shadow-apple-card border border-black/[0.03] flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-apple-bg text-[11px] font-semibold text-apple-muted mb-2.5">
+              <span class="w-2 h-2 rounded-full bg-apple-green animate-pulse"></span>
+              <span id="berandaPeriodPill">Periode Aktif</span>
+            </div>
+            <h2 id="berandaGreeting" class="text-2xl sm:text-3xl font-extrabold text-apple-dark tracking-tight leading-tight">
+              Statistik <span class="font-serif italic font-semibold">Mutaba'ah</span>
+            </h2>
+            <p id="berandaSubtitle" class="text-xs sm:text-sm text-apple-muted mt-1.5">
+              Pantau progres pengisian rekap bulanan dari seluruh halaqah dan kelas secara real-time.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2.5">
+            <div class="flex-1 sm:flex-none">
+              <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Bulan</label>
+              <select id="berBulan"
+                class="w-full sm:w-36 px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-semibold text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition"></select>
+            </div>
+            <div class="w-24">
+              <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Tahun</label>
+              <input type="number" id="berTahun"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-semibold text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition">
+            </div>
+            <button onclick="loadBeranda()"
+              class="px-5 py-2.5 rounded-full bg-apple-dark hover:bg-black text-white text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Muat</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bento KPI Grid: Ring Card + 3 Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Featured Circular Progress Card -->
+          <div class="md:col-span-5 bg-apple-dark text-white rounded-[28px] p-6 shadow-apple-card flex items-center justify-between gap-4 relative overflow-hidden">
+            <div class="pointer-events-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-apple-blue/25 blur-2xl"></div>
+            <div class="relative z-10">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-white/60">Capaian Input</p>
+              <p id="dashPersen" class="text-4xl font-extrabold tracking-tight mt-1">0%</p>
+              <p class="text-xs text-white/70 mt-1.5 leading-relaxed">
+                Kelengkapan data rekap dari seluruh halaqah pada bulan terpilih.
+              </p>
+              <button onclick="switchTab('input')"
+                class="mt-4 px-4 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-apple-pill transition">
+                <span>Mulai Input</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <!-- SVG Progress Ring -->
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.12)" stroke-width="9" fill="none"></circle>
+                <circle id="dashRingCircle" cx="50" cy="50" r="42" stroke="#007AFF" stroke-width="9" stroke-linecap="round"
+                  fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89" class="transition-all duration-700 ease-out"></circle>
+              </svg>
+              <i data-lucide="award" class="w-6 h-6 text-white/90 absolute"></i>
+            </div>
+          </div>
+
+          <!-- 3 Clean Apple Metric Cards -->
+          <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-[28px] p-5 shadow-apple-soft border border-black/[0.03] flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-apple-gray uppercase tracking-wider">Total Santri</span>
+                <span class="w-9 h-9 rounded-2xl bg-apple-bg flex items-center justify-center text-apple-dark">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-4">
+                <p id="dashTotalSantri" class="text-3xl font-extrabold text-apple-dark tracking-tight">0</p>
+                <p id="dashMetaCount" class="text-xs text-apple-muted mt-1">0 Halaqah • 0 Kelas</p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-[28px] p-5 shadow-apple-soft border border-black/[0.03] flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-apple-gray uppercase tracking-wider">Sudah Direkap</span>
+                <span class="w-9 h-9 rounded-2xl bg-apple-green/12 flex items-center justify-center text-apple-green">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-4">
+                <p id="dashSudahRekap" class="text-3xl font-extrabold text-apple-dark tracking-tight">0</p>
+                <p class="text-xs text-apple-green font-semibold mt-1">Tersimpan rapi</p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-[28px] p-5 shadow-apple-soft border border-black/[0.03] flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-apple-gray uppercase tracking-wider">Belum Direkap</span>
+                <span class="w-9 h-9 rounded-2xl bg-apple-orange/12 flex items-center justify-center text-apple-orange">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-4">
+                <p id="dashBelumRekap" class="text-3xl font-extrabold text-apple-dark tracking-tight">0</p>
+                <p class="text-xs text-apple-muted mt-1">Menunggu musyrif</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown Progress per Halaqah & per Kelas -->
+        <div class="grid lg:grid-cols-2 gap-5">
+          <!-- Progres per Halaqah -->
+          <div class="bg-white rounded-[28px] p-5 sm:p-6 shadow-apple-card border border-black/[0.03]">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-apple-dark text-base tracking-tight">Progres per Halaqah</h3>
+                <p class="text-xs text-apple-muted">Status kelengkapan input dari masing-masing musyrif</p>
+              </div>
+              <button onclick="switchTab('input')" class="px-3.5 py-1.5 rounded-full bg-apple-bg hover:bg-apple-dark hover:text-white text-xs font-semibold text-apple-dark transition">
+                Input Rekap
+              </button>
+            </div>
+            <div id="dashListHalaqah" class="space-y-3"></div>
+          </div>
+
+          <!-- Progres per Kelas -->
+          <div class="bg-white rounded-[28px] p-5 sm:p-6 shadow-apple-card border border-black/[0.03]">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-apple-dark text-base tracking-tight">Kesiapan Cetak per Kelas</h3>
+                <p class="text-xs text-apple-muted">Gabungan data santri dari seluruh halaqah per kelas</p>
+              </div>
+              <button onclick="switchTab('kelas')" class="px-3.5 py-1.5 rounded-full bg-apple-blue/10 hover:bg-apple-blue hover:text-white text-xs font-semibold text-apple-blue transition">
+                Buka Rekap PDF
+              </button>
+            </div>
+            <div id="dashListKelas" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: INPUT REKAP PER HALAQAH ==================== -->
+      <section id="sec-input" class="hidden space-y-5">
+        <!-- Mini Summary Cards -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-apple-soft border border-black/[0.03]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">Santri Halaqah</p>
+            <p id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-apple-dark mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-apple-soft border border-black/[0.03]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">Sudah Terisi</p>
+            <p id="statTerisi" class="text-2xl sm:text-3xl font-extrabold text-apple-blue mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-apple-soft border border-black/[0.03]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">Belum Diisi</p>
+            <p id="statBelum" class="text-2xl sm:text-3xl font-extrabold text-apple-muted mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Filter & Action Toolbar -->
+        <div class="bg-white p-4 sm:p-5 rounded-[28px] shadow-apple-card border border-black/[0.03] space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="flex flex-wrap items-end gap-3 w-full lg:w-auto">
+              <div class="flex-1 sm:flex-none">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Bulan</label>
+                <select id="inBulan"
+                  class="w-full sm:w-36 px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition"></select>
+              </div>
+              <div class="w-24">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Tahun</label>
+                <input type="number" id="inTahun"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition">
+              </div>
+              <div class="flex-1 sm:flex-none min-w-[180px]">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Halaqah</label>
+                <select id="inHalaqah"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition disabled:opacity-75"></select>
+              </div>
+              <button onclick="loadInputHalaqah()"
+                class="px-5 py-2.5 rounded-full bg-apple-dark hover:bg-black text-white text-sm font-semibold transition">
+                Tampilkan
+              </button>
+            </div>
+
+            <button onclick="simpanRekapHalaqah()"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-apple-pill transition active:scale-[0.99]">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Semua Perubahan</span>
+            </button>
+          </div>
+
+          <!-- Live Search Input -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-apple-gray absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="searchInputHalaqah" oninput="filterTableRows('tbodyInput', this.value)"
+              placeholder="Cari nama santri, NIS, atau kelas di halaqah ini..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-apple-bg/80 border border-transparent focus:bg-white focus:border-apple-blue text-sm text-apple-dark placeholder:text-apple-gray outline-none transition">
+          </div>
+        </div>
+
+        <!-- Input Table Card -->
+        <div class="bg-white rounded-[28px] shadow-apple-card border border-black/[0.03] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-black/[0.06] bg-apple-bg/60 text-[11px] font-bold uppercase tracking-wider text-apple-muted">
+                  <th class="py-3.5 px-4 text-center w-12">No</th>
+                  <th class="py-3.5 px-4 min-w-[205px]">Santri</th>
+                  <th class="py-3.5 px-3">Kelas</th>
+                  <th class="py-3.5 px-2 min-w-[125px]">Ziyadah</th>
+                  <th class="py-3.5 px-2 min-w-[125px]">Mur. Sendiri</th>
+                  <th class="py-3.5 px-2 min-w-[125px]">Mur. Teman</th>
+                  <th class="py-3.5 px-2 min-w-[125px]">Mur. Ustadz</th>
+                  <th class="py-3.5 px-2 min-w-[130px]">Total Hafalan</th>
+                  <th class="py-3.5 px-3 min-w-[180px]">Catatan (Opsional)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyInput" class="divide-y divide-black/[0.05] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: REKAP GABUNGAN & PDF PER KELAS ==================== -->
+      <section id="sec-kelas" class="hidden space-y-5">
+        <!-- Filter & PDF Export Bar -->
+        <div class="bg-white p-4 sm:p-5 rounded-[28px] shadow-apple-card border border-black/[0.03] space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="flex flex-wrap items-end gap-3 w-full lg:w-auto">
+              <div class="flex-1 sm:flex-none">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Bulan</label>
+                <select id="rekBulan"
+                  class="w-full sm:w-36 px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition"></select>
+              </div>
+              <div class="w-24">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Tahun</label>
+                <input type="number" id="rekTahun"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition">
+              </div>
+              <div class="flex-1 sm:flex-none min-w-[150px]">
+                <label class="block text-[10px] font-semibold text-apple-muted uppercase tracking-wider mb-1 ml-1">Pilih Kelas</label>
+                <select id="rekKelas"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm font-medium text-apple-dark border border-transparent focus:bg-white focus:border-apple-blue outline-none transition"></select>
+              </div>
+              <button onclick="loadRekapKelas()"
+                class="px-5 py-2.5 rounded-full bg-apple-dark hover:bg-black text-white text-sm font-semibold transition">
+                Muat Rekap
+              </button>
+            </div>
+
+            <button onclick="downloadPdfKelas()"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-apple-pill transition active:scale-[0.99]">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Unduh PDF Kelas Ini</span>
+            </button>
+          </div>
+
+          <!-- Live Search Input -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-apple-gray absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="searchRekapKelas" oninput="filterTableRows('tbodyKelas', this.value)"
+              placeholder="Cari nama santri atau halaqah di kelas ini..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-apple-bg/80 border border-transparent focus:bg-white focus:border-apple-blue text-sm text-apple-dark placeholder:text-apple-gray outline-none transition">
+          </div>
+        </div>
+
+        <!-- Rekap Table Card -->
+        <div class="bg-white rounded-[28px] shadow-apple-card border border-black/[0.03] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-black/[0.06] bg-apple-bg/60 text-[11px] font-bold uppercase tracking-wider text-apple-muted">
+                  <th class="py-3.5 px-4 text-center w-12">No</th>
+                  <th class="py-3.5 px-4 min-w-[195px]">Nama Santri</th>
+                  <th class="py-3.5 px-4">Halaqah</th>
+                  <th class="py-3.5 px-3">Ziyadah</th>
+                  <th class="py-3.5 px-3">Mur. Sendiri</th>
+                  <th class="py-3.5 px-3">Mur. Teman</th>
+                  <th class="py-3.5 px-3">Mur. Ustadz</th>
+                  <th class="py-3.5 px-3">Total Hafalan</th>
+                  <th class="py-3.5 px-4">Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyKelas" class="divide-y divide-black/[0.05] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: DATA SANTRI (ADMIN) ==================== -->
+      <section id="sec-santri" class="hidden space-y-5">
+        <div class="grid md:grid-cols-2 gap-5">
+          <!-- Single Add -->
+          <div class="bg-white p-6 rounded-3xl shadow-apple-card border border-black/[0.03]">
+            <h3 class="font-bold text-apple-dark text-base tracking-tight mb-4">Tambah Santri Satuan</h3>
+            <form id="formSantri" class="grid grid-cols-2 gap-3">
+              <input id="sNis" placeholder="NIS"
+                class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:ring-2 focus:ring-apple-blue/20 border border-transparent focus:border-apple-blue outline-none">
+              <input id="sNama" required placeholder="Nama Lengkap"
+                class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:ring-2 focus:ring-apple-blue/20 border border-transparent focus:border-apple-blue outline-none">
+              <input id="sKelas" required placeholder="Kelas (mis: 7A)"
+                class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:ring-2 focus:ring-apple-blue/20 border border-transparent focus:border-apple-blue outline-none">
+              <input id="sHalaqah" required placeholder="Nama Halaqah"
+                class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:ring-2 focus:ring-apple-blue/20 border border-transparent focus:border-apple-blue outline-none">
+              <button type="submit"
+                class="col-span-2 py-2.5 mt-1 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold shadow-apple-pill transition">
+                Tambah Santri
+              </button>
+            </form>
+          </div>
+
+          <!-- Bulk Import -->
+          <div class="bg-white p-6 rounded-3xl shadow-apple-card border border-black/[0.03]">
+            <h3 class="font-bold text-apple-dark text-base tracking-tight mb-1">Impor Massal dari Excel</h3>
+            <p class="text-xs text-apple-muted mb-3">
+              Format per baris: <span class="font-mono text-apple-dark">NIS, Nama, Kelas, Halaqah</span> (atau pisahkan dengan Tab).
+            </p>
+            <textarea id="bulkSantriText" rows="3" placeholder="2026005, Ahmad Zaid, 7A, Halaqah Abu Bakar"
+              class="w-full p-3.5 rounded-2xl bg-apple-bg text-xs font-mono text-apple-dark focus:bg-white focus:border-apple-blue border border-transparent outline-none"></textarea>
+            <button onclick="importBulkSantri()"
+              class="mt-3 px-5 py-2.5 rounded-full bg-apple-dark hover:bg-black text-white text-xs font-semibold transition">
+              Impor Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- Santri List -->
+        <div class="bg-white rounded-[28px] shadow-apple-card border border-black/[0.03] overflow-hidden">
+          <div class="p-4 border-b border-black/[0.05]">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-apple-gray absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" oninput="filterTableRows('tbodySantri', this.value)"
+                placeholder="Cari santri berdasarkan nama, NIS, kelas, atau halaqah..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-apple-bg/80 border border-transparent focus:bg-white focus:border-apple-blue text-sm text-apple-dark placeholder:text-apple-gray outline-none transition">
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-black/[0.06] bg-apple-bg/60 text-[11px] font-bold uppercase tracking-wider text-apple-muted">
+                  <th class="py-3.5 px-4">NIS</th>
+                  <th class="py-3.5 px-4">Nama Santri</th>
+                  <th class="py-3.5 px-4">Kelas</th>
+                  <th class="py-3.5 px-4">Halaqah</th>
+                  <th class="py-3.5 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodySantri" class="divide-y divide-black/[0.05]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: AKUN HALAQAH (ADMIN) ==================== -->
+      <section id="sec-users" class="hidden space-y-5">
+        <div class="bg-white p-6 rounded-3xl shadow-apple-card border border-black/[0.03]">
+          <h3 class="font-bold text-apple-dark text-base tracking-tight mb-4">Buat Akun Halaqah Baru</h3>
+          <form id="formUser" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input id="uUser" required placeholder="Username"
+              class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            <input id="uPass" required placeholder="Password"
+              class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            <input id="uNama" required placeholder="Nama Musyrif"
+              class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            <input id="uHalaqah" required placeholder="Nama Halaqah"
+              class="px-3.5 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            <button type="submit"
+              class="py-2.5 px-5 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold shadow-apple-pill transition">
+              Buat Akun
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-apple-card border border-black/[0.03] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-black/[0.06] bg-apple-bg/60 text-[11px] font-bold uppercase tracking-wider text-apple-muted">
+                  <th class="py-3.5 px-4">Username</th>
+                  <th class="py-3.5 px-4">Nama Musyrif</th>
+                  <th class="py-3.5 px-4">Role</th>
+                  <th class="py-3.5 px-4">Halaqah</th>
+                  <th class="py-3.5 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUsers" class="divide-y divide-black/[0.05]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PENGATURAN KOP PDF (ADMIN) ==================== -->
+      <section id="sec-settings" class="hidden">
+        <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-apple-card border border-black/[0.03] max-w-2xl">
+          <h3 class="font-bold text-apple-dark text-lg tracking-tight mb-1">Logo, Identitas Madrasah &amp; Tanda Tangan</h3>
+          <p class="text-xs text-apple-muted mb-6">Logo dan identitas ini akan tampil di halaman Login, Header Aplikasi, serta Kop dokumen PDF per Kelas.</p>
+
+          <form id="formSettings" class="space-y-4">
+            <!-- Logo Upload & URL Control -->
+            <div class="p-4 rounded-2xl bg-apple-bg/80 border border-black/[0.04] space-y-3">
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-white border border-black/[0.06] flex items-center justify-center overflow-hidden shrink-0 shadow-apple-soft">
+                  <img id="logoPreviewImg" src="" alt="Preview Logo" class="hidden w-full h-full object-contain p-1.5">
+                  <i id="logoPreviewEmpty" data-lucide="image" class="w-6 h-6 text-apple-gray"></i>
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                  <label class="block text-xs font-bold text-apple-dark mb-1">Logo Madrasah / Aplikasi</label>
+                  <p class="text-[11px] text-apple-muted mb-2">Unggah gambar (PNG/JPG) atau tempel tautan URL gambar logo.</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-apple-dark hover:bg-black text-white text-xs font-semibold transition">
+                      Unggah File Logo
+                      <input type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+                    </label>
+                    <button type="button" onclick="clearLogo()" class="px-3 py-1.5 rounded-full bg-white hover:bg-red-50 text-red-500 text-xs font-semibold border border-black/[0.06] transition">
+                      Hapus Logo
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-apple-muted mb-1 ml-1">Atau URL Logo</label>
+                <input id="setLogoUrl" placeholder="https://.../logo-madrasah.png"
+                  oninput="updateLogoPreview(this.value)"
+                  class="w-full px-3.5 py-2 rounded-xl bg-white text-xs focus:border-apple-blue border border-black/[0.06] outline-none">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Nama Madrasah</label>
+              <input id="setNama" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Alamat Madrasah</label>
+              <input id="setAlamat" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Kota (Tanggal TTD)</label>
+                <input id="setKota" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Tahun Ajaran</label>
+                <input id="setTA" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Kepala Madrasah</label>
+                <input id="setKepmad" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-apple-muted mb-1.5 ml-1">Koordinator Tahfidz</label>
+                <input id="setKoord" class="w-full px-4 py-2.5 rounded-2xl bg-apple-bg text-sm focus:bg-white focus:border-apple-blue border border-transparent outline-none">
+              </div>
+            </div>
+            <div class="pt-2">
+              <button type="submit"
+                class="px-6 py-3 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold shadow-apple-pill transition">
+                Simpan Pengaturan
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      </main>
+    </div>
+
+    <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR (APPLE GLASS DOCK) -->
+    <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-white/90 backdrop-blur-2xl border border-black/[0.08] rounded-full shadow-apple-nav px-2 py-1.5 flex items-center justify-around gap-1 overflow-x-auto">
+      <button onclick="switchTab('beranda')" data-mtab="beranda"
+        class="mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-semibold transition bg-apple-dark text-white min-w-[60px]">
+        <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
+        <span>Beranda</span>
+      </button>
+      <button onclick="switchTab('input')" data-mtab="input"
+        class="mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]">
+        <i data-lucide="clipboard-edit" class="w-4 h-4 mb-0.5"></i>
+        <span>Input</span>
+      </button>
+      <button onclick="switchTab('kelas')" data-mtab="kelas"
+        class="mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]">
+        <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
+        <span>PDF</span>
+      </button>
+      <button onclick="switchTab('santri')" data-mtab="santri"
+        class="admin-only hidden mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]">
+        <i data-lucide="users" class="w-4 h-4 mb-0.5"></i>
+        <span>Santri</span>
+      </button>
+      <button onclick="switchTab('users')" data-mtab="users"
+        class="admin-only hidden mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]">
+        <i data-lucide="shield-check" class="w-4 h-4 mb-0.5"></i>
+        <span>Akun</span>
+      </button>
+      <button onclick="switchTab('settings')" data-mtab="settings"
+        class="admin-only hidden mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 mb-0.5"></i>
+        <span>Kop</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * KONFIGURASI BACKEND GOOGLE APPS SCRIPT
+     * Terhubung langsung ke URL Web App (/exec) Google Apps Script Anda.
+     */
+    const API_URL = "https://script.google.com/macros/s/AKfycbxE9eYtGIlTI2sR9K2Jas-L7SnRQQlnIP3X-i8eKvO4Pkj8gt65b7IcFTLxA-QB62Yt/exec";
+    const IS_DEMO_MODE = !API_URL || API_URL.includes("PASTE_URL");
+
+    const BULAN_LIST = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    let currentUser = null;
+    let metaData = { kelasList: [], halaqahList: [], santri: [], users: [], settings: {} };
+    let currentInputRows = [];
+    let currentKelasRows = [];
+
+    // ==================== DEMO DATABASE (FOR INSTANT CANVAS PREVIEW) ====================
+    function getDemoDB() {
+      const saved = localStorage.getItem("mutabaah_demo_db_v1");
+      if (saved) return JSON.parse(saved);
+      const now = new Date();
+      const bln = BULAN_LIST[now.getMonth()];
+      const thn = String(now.getFullYear());
+      const initial = {
+        users: [
+          { username: "admin", password: "admin123", nama: "Administrator Tahfidz", role: "ADMIN", halaqah: "ALL" },
+          { username: "halaqah1", password: "123456", nama: "Ust. Ahmad", role: "HALAQAH", halaqah: "Halaqah Abu Bakar" },
+          { username: "halaqah2", password: "123456", nama: "Ust. Abdullah", role: "HALAQAH", halaqah: "Halaqah Umar" }
+        ],
+        santri: [
+          { ID_Santri: "S001", NIS: "2026001", Nama: "Ahmad Fauzi", Kelas: "7A", Halaqah: "Halaqah Abu Bakar" },
+          { ID_Santri: "S002", NIS: "2026002", Nama: "Muhammad Rizqi", Kelas: "7A", Halaqah: "Halaqah Umar" },
+          { ID_Santri: "S003", NIS: "2026003", Nama: "Zaid Al-Khaer", Kelas: "7B", Halaqah: "Halaqah Abu Bakar" },
+          { ID_Santri: "S004", NIS: "2026004", Nama: "Fajar Ramadhan", Kelas: "7B", Halaqah: "Halaqah Umar" },
+          { ID_Santri: "S005", NIS: "2026005", Nama: "Salman Al-Farisi", Kelas: "7A", Halaqah: "Halaqah Abu Bakar" }
+        ],
+        rekap: {
+          [`${thn}-${bln}-S001`]: {
+            ziyadah: "6 Hal", murojaah_sendiri: "3 Juz", murojaah_teman: "1 Juz",
+            murojaah_ustadz: "1 Juz", total_hafalan: "4 Juz", catatan: "Lancar & mutqin"
+          },
+          [`${thn}-${bln}-S002`]: {
+            ziyadah: "4 Hal", murojaah_sendiri: "2 Juz", murojaah_teman: "1 Juz",
+            murojaah_ustadz: "0.5 Juz", total_hafalan: "3 Juz", catatan: "Perlu perbanyak muroja'ah"
+          }
+        },
+        settings: {
+          logo_url: "",
+          nama_madrasah: "MTs TAHFIDZ AL-QUR'AN",
+          alamat: "Jl. Pendidikan No. 01, Wonogiri, Jawa Tengah",
+          kota: "Wonogiri",
+          tahun_ajaran: "2026/2027",
+          kepala_madrasah: "Drs. H. Ahmad Syafii, M.Pd.",
+          koordinator_tahfidz: "Ust. Muhammad Luthfi, Lc."
+        }
+      };
+      localStorage.setItem("mutabaah_demo_db_v1", JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveDemoDB(db) {
+      localStorage.setItem("mutabaah_demo_db_v1", JSON.stringify(db));
+    }
+
+    // Simulasi API Google Apps Script saat dalam Mode Demo
+    async function demoApiPost(req) {
+      await new Promise(r => setTimeout(r, 220));
+      const db = getDemoDB();
+      const action = req.action;
+
+      if (action === "login") {
+        const u = db.users.find(x =>
+          x.username.toLowerCase() === String(req.username || "").trim().toLowerCase() &&
+          x.password === String(req.password || "")
+        );
+        if (!u) return { status: "error", message: "Username atau password salah." };
+        return { status: "ok", user: { username: u.username, nama: u.nama, role: u.role, halaqah: u.halaqah } };
+      }
+
+      if (action === "getMeta") {
+        const kelasList = [...new Set(db.santri.map(s => s.Kelas).filter(Boolean))].sort();
+        const halaqahList = [...new Set([
+          ...db.santri.map(s => s.Halaqah),
+          ...db.users.filter(u => u.role === "HALAQAH").map(u => u.halaqah)
+        ].filter(Boolean))].sort();
+        return {
+          status: "ok",
+          kelasList,
+          halaqahList,
+          santri: req.role === "ADMIN" ? db.santri : db.santri.filter(s => s.Halaqah === req.halaqah),
+          users: req.role === "ADMIN" ? db.users : [],
+          settings: db.settings
+        };
+      }
+
+      if (action === "getRekap") {
+        let list = [...db.santri];
+        if (req.filterType === "HALAQAH" && req.filterValue !== "ALL") {
+          list = list.filter(s => s.Halaqah === req.filterValue);
+        } else if (req.filterType === "KELAS" && req.filterValue !== "ALL") {
+          list = list.filter(s => s.Kelas === req.filterValue);
+        }
+        list.sort((a, b) => a.Nama.localeCompare(b.Nama));
+        const data = list.map(s => {
+          const key = `${req.tahun}-${req.bulan}-${s.ID_Santri}`;
+          const r = db.rekap[key] || {};
+          return {
+            id_santri: s.ID_Santri, nis: s.NIS, nama: s.Nama, kelas: s.Kelas, halaqah: s.Halaqah,
+            ziyadah: r.ziyadah || "", murojaah_sendiri: r.murojaah_sendiri || "",
+            murojaah_teman: r.murojaah_teman || "", murojaah_ustadz: r.murojaah_ustadz || "",
+            total_hafalan: r.total_hafalan || "", catatan: r.catatan || "",
+            terisi: Boolean(r.ziyadah || r.total_hafalan || r.murojaah_sendiri || r.murojaah_teman || r.murojaah_ustadz)
+          };
+        });
+        return { status: "ok", data };
+      }
+
+      if (action === "saveRekapBulk") {
+        req.items.forEach(item => {
+          const key = `${req.tahun}-${req.bulan}-${item.id_santri}`;
+          db.rekap[key] = {
+            ziyadah: item.ziyadah, murojaah_sendiri: item.murojaah_sendiri,
+            murojaah_teman: item.murojaah_teman, murojaah_ustadz: item.murojaah_ustadz,
+            total_hafalan: item.total_hafalan, catatan: item.catatan
+          };
+        });
+        saveDemoDB(db);
+        return { status: "ok", message: `${req.items.length} data mutaba'ah berhasil disimpan.` };
+      }
+
+      if (action === "addSantri") {
+        db.santri.push({
+          ID_Santri: "S" + Date.now().toString().slice(-6),
+          NIS: req.nis, Nama: req.nama, Kelas: req.kelas, Halaqah: req.halaqah
+        });
+        saveDemoDB(db);
+        return { status: "ok", message: "Santri berhasil ditambahkan." };
+      }
+
+      if (action === "bulkAddSantri") {
+        req.items.forEach((it, idx) => {
+          db.santri.push({
+            ID_Santri: "S" + String(Date.now() + idx).slice(-7),
+            NIS: it.nis || "", Nama: it.nama, Kelas: it.kelas, Halaqah: it.halaqah
+          });
+        });
+        saveDemoDB(db);
+        return { status: "ok", message: `${req.items.length} santri berhasil diimpor.` };
+      }
+
+      if (action === "deleteSantri") {
+        db.santri = db.santri.filter(s => s.ID_Santri !== req.id_santri);
+        saveDemoDB(db);
+        return { status: "ok", message: "Santri dihapus." };
+      }
+
+      if (action === "addUser") {
+        if (db.users.some(u => u.username.toLowerCase() === req.username.toLowerCase())) {
+          return { status: "error", message: "Username sudah dipakai." };
+        }
+        db.users.push({ username: req.username, password: req.password, nama: req.nama, role: "HALAQAH", halaqah: req.halaqah });
+        saveDemoDB(db);
+        return { status: "ok", message: "Akun halaqah berhasil dibuat." };
+      }
+
+      if (action === "deleteUser") {
+        db.users = db.users.filter(u => u.username !== req.username);
+        saveDemoDB(db);
+        return { status: "ok", message: "Akun dihapus." };
+      }
+
+      if (action === "saveSettings") {
+        db.settings = { ...db.settings, ...req.settings };
+        saveDemoDB(db);
+        return { status: "ok", message: "Pengaturan Kop PDF disimpan." };
+      }
+
+      return { status: "error", message: "Aksi tidak dikenal." };
+    }
+
+    // ==================== API HELPER ====================
+    async function apiPost(payload) {
+      if (IS_DEMO_MODE) return demoApiPost(payload);
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    // ==================== UI HELPERS ====================
+    function showLoader(show, text = "Memproses data...") {
+      document.getElementById("loaderText").textContent = text;
+      document.getElementById("loader").classList.toggle("hidden", !show);
+    }
+
+    let toastTimer;
+    function toast(msg, type = "success") {
+      const el = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full shadow-apple-card text-sm font-medium text-white flex items-center gap-2 transition-all duration-300 ${
+        type === "error" ? "bg-red-500" : "bg-apple-dark"
+      }`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function customConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirmModal");
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        modal.classList.remove("hidden");
+
+        const cleanup = (val) => {
+          modal.classList.add("hidden");
+          document.getElementById("confirmOkBtn").onclick = null;
+          document.getElementById("confirmCancelBtn").onclick = null;
+          resolve(val);
+        };
+        document.getElementById("confirmOkBtn").onclick = () => cleanup(true);
+        document.getElementById("confirmCancelBtn").onclick = () => cleanup(false);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Generate inisial 2 huruf untuk avatar modern
+    function getInitials(name) {
+      const parts = String(name || "?").trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    // Warna pastel Apple-style deterministik untuk avatar santri
+    function getAvatarTone(name) {
+      const tones = [
+        "bg-apple-blue/12 text-apple-blue",
+        "bg-apple-green/15 text-emerald-700",
+        "bg-apple-orange/15 text-amber-700",
+        "bg-purple-500/12 text-purple-700",
+        "bg-apple-dark/10 text-apple-dark"
+      ];
+      let hash = 0;
+      for (let i = 0; i < String(name).length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return tones[Math.abs(hash) % tones.length];
+    }
+
+    // Pencarian cepat di sisi klien tanpa menghilangkan input yang sedang diketik
+    function filterTableRows(tbodyId, query) {
+      const q = String(query || "").trim().toLowerCase();
+      document.querySelectorAll(`#${tbodyId} tr[data-search]`).forEach(tr => {
+        const hay = tr.getAttribute("data-search") || "";
+        tr.classList.toggle("hidden", q !== "" && !hay.includes(q));
+      });
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initPeriodSelectors();
+      applyCachedBranding();
+
+      if (IS_DEMO_MODE) {
+        document.getElementById("demoHints").classList.remove("hidden");
+        document.getElementById("modeBadge").classList.remove("hidden");
+      }
+
+      const saved = localStorage.getItem("mutabaah_user");
+      if (saved) {
+        try {
+          currentUser = JSON.parse(saved);
+          startApp();
+        } catch {
+          localStorage.removeItem("mutabaah_user");
+        }
+      }
+    });
+
+    function initPeriodSelectors() {
+      const now = new Date();
+      const opts = BULAN_LIST.map((b, i) => `<option value="${b}" ${i === now.getMonth() ? "selected" : ""}>${b}</option>`).join("");
+      const year = now.getFullYear();
+
+      ["berBulan", "inBulan", "rekBulan"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+
+      ["berTahun", "inTahun", "rekTahun"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = year;
+      });
+    }
+
+    // Menerapkan Logo & Nama Madrasah di Login + Header Desktop & Mobile
+    function applyBranding(settings = {}) {
+      const logo = (settings.logo_url || "").trim();
+      const nama = (settings.nama_madrasah || "").trim();
+
+      if (nama) {
+        document.getElementById("headerTitle").textContent = nama;
+        document.getElementById("mobileHeaderTitle").textContent = nama;
+        document.getElementById("loginEyebrow").textContent = nama;
+      }
+
+      const loginWrap = document.getElementById("loginLogoWrap");
+      const loginImg = document.getElementById("loginLogoImg");
+      const headerImg = document.getElementById("headerLogoImg");
+      const headerFallback = document.getElementById("headerLogoFallback");
+      const mobileImg = document.getElementById("mobileLogoImg");
+      const mobileFallback = document.getElementById("mobileLogoFallback");
+
+      if (logo) {
+        loginImg.src = logo;
+        loginWrap.classList.remove("hidden");
+        headerImg.src = logo;
+        headerImg.classList.remove("hidden");
+        headerFallback.classList.add("hidden");
+        mobileImg.src = logo;
+        mobileImg.classList.remove("hidden");
+        mobileFallback.classList.add("hidden");
+      } else {
+        loginWrap.classList.add("hidden");
+        headerImg.classList.add("hidden");
+        headerFallback.classList.remove("hidden");
+        mobileImg.classList.add("hidden");
+        mobileFallback.classList.remove("hidden");
+      }
+
+      try {
+        localStorage.setItem("mutabaah_branding", JSON.stringify({ logo_url: logo, nama_madrasah: nama }));
+      } catch {}
+    }
+
+    function applyCachedBranding() {
+      try {
+        const cached = localStorage.getItem("mutabaah_branding");
+        if (cached) applyBranding(JSON.parse(cached));
+      } catch {}
+    }
+
+    // ==================== AUTH ====================
+    function quickLogin(u, p) {
+      document.getElementById("loginUser").value = u;
+      document.getElementById("loginPass").value = p;
+      document.getElementById("loginForm").requestSubmit();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showLoader(true, "Memverifikasi akun...");
+      try {
+        const res = await apiPost({
+          action: "login",
+          username: document.getElementById("loginUser").value,
+          password: document.getElementById("loginPass").value
+        });
+        if (res.status === "ok") {
+          currentUser = res.user;
+          localStorage.setItem("mutabaah_user", JSON.stringify(currentUser));
+          startApp();
+        } else {
+          toast(res.message, "error");
+        }
+      } catch (err) {
+        toast("Gagal terhubung ke server Apps Script.", "error");
+      } finally {
+        showLoader(false);
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem("mutabaah_user");
+      location.reload();
+    }
+
+    async function startApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+
+      const isAdmin = currentUser.role === "ADMIN";
+      const roleSubtitle = isAdmin ? "Administrator" : currentUser.halaqah;
+
+      document.getElementById("userNameText").textContent = currentUser.nama;
+      document.getElementById("userBadge").textContent = roleSubtitle;
+      document.getElementById("mobileUserBadge").textContent = `${currentUser.nama} • ${roleSubtitle}`;
+      document.getElementById("userAvatarInitial").textContent = getInitials(currentUser.nama);
+
+      document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
+
+      await loadMeta();
+      switchTab("beranda");
+      lucide.createIcons();
+    }
+
+    async function loadMeta() {
+      showLoader(true, "Memuat data madrasah...");
+      try {
+        const res = await apiPost({ action: "getMeta", role: currentUser.role, halaqah: currentUser.halaqah });
+        if (res.status !== "ok") return toast(res.message, "error");
+        metaData = res;
+
+        applyBranding(metaData.settings || {});
+
+        const inHal = document.getElementById("inHalaqah");
+        if (currentUser.role === "ADMIN") {
+          inHal.innerHTML = metaData.halaqahList.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+          inHal.disabled = false;
+        } else {
+          inHal.innerHTML = `<option value="${escapeHtml(currentUser.halaqah)}">${escapeHtml(currentUser.halaqah)}</option>`;
+          inHal.disabled = true;
+        }
+
+        document.getElementById("rekKelas").innerHTML = metaData.kelasList
+          .map(k => `<option value="${escapeHtml(k)}">Kelas ${escapeHtml(k)}</option>`).join("");
+
+        if (currentUser.role === "ADMIN") {
+          renderSantriTable();
+          renderUsersTable();
+          fillSettingsForm();
+        }
+      } catch (err) {
+        toast("Gagal memuat metadata.", "error");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // ==================== NAVIGATION TABS ====================
+    function switchTab(name) {
+      ["beranda", "input", "kelas", "santri", "users", "settings"].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle("hidden", t !== name);
+      });
+
+      // Desktop sidebar active state
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        const active = btn.getAttribute("data-tab") === name;
+        btn.className = active
+          ? "nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition bg-apple-dark text-white shadow-apple-soft"
+          : "nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition text-apple-muted hover:bg-apple-bg hover:text-apple-dark";
+      });
+
+      // Mobile bottom dock active state
+      document.querySelectorAll(".mnav-item").forEach(btn => {
+        const active = btn.getAttribute("data-mtab") === name;
+        const adminCls = btn.classList.contains("admin-only") ? "admin-only " : "";
+        const hideCls = btn.classList.contains("hidden") ? "hidden " : "";
+        btn.className = active
+          ? `${adminCls}${hideCls}mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-semibold transition bg-apple-dark text-white min-w-[60px]`
+          : `${adminCls}${hideCls}mnav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition text-apple-muted min-w-[60px]`;
+      });
+
+      if (name === "beranda") loadBeranda();
+      if (name === "input") loadInputHalaqah();
+      if (name === "kelas") loadRekapKelas();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ==================== TAB 0: BERANDA (STATISTIK UMUM) ====================
+    async function loadBeranda() {
+      const bulan = document.getElementById("berBulan").value;
+      const tahun = document.getElementById("berTahun").value;
+
+      // Sapaan dinamis sesuai waktu
+      const jam = new Date().getHours();
+      const waktu = jam < 11 ? "Pagi" : jam < 15 ? "Siang" : jam < 18 ? "Sore" : "Malam";
+      const firstName = (currentUser?.nama || "Ustadz").split(" ")[0];
+      document.getElementById("berandaGreeting").innerHTML =
+        `Selamat ${waktu}, <span class="font-serif italic font-semibold">${escapeHtml(firstName)}</span>`;
+      document.getElementById("berandaPeriodPill").textContent = `Periode ${bulan} ${tahun}`;
+
+      showLoader(true, "Memuat statistik umum...");
+      try {
+        const res = await apiPost({
+          action: "getRekap",
+          tahun,
+          bulan,
+          filterType: "HALAQAH",
+          filterValue: "ALL"
+        });
+        const allRows = res.data || [];
+        const total = allRows.length;
+        const isFilled = r => Boolean(r.ziyadah || r.murojaah_sendiri || r.murojaah_teman || r.murojaah_ustadz || r.total_hafalan);
+        const sudah = allRows.filter(isFilled).length;
+        const belum = Math.max(0, total - sudah);
+        const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
+
+        // Grouping per Halaqah & per Kelas
+        const halMap = {};
+        const klsMap = {};
+        allRows.forEach(r => {
+          const h = r.halaqah || "Tanpa Halaqah";
+          const k = r.kelas || "Tanpa Kelas";
+          if (!halMap[h]) halMap[h] = { total: 0, sudah: 0 };
+          if (!klsMap[k]) klsMap[k] = { total: 0, sudah: 0 };
+          halMap[h].total++;
+          klsMap[k].total++;
+          if (isFilled(r)) {
+            halMap[h].sudah++;
+            klsMap[k].sudah++;
+          }
+        });
+
+        const halKeys = Object.keys(halMap).sort();
+        const klsKeys = Object.keys(klsMap).sort();
+
+        document.getElementById("berandaSubtitle").textContent = `Ringkasan progres seluruh halaqah dan kelas periode ${bulan} ${tahun}.`;
+        document.getElementById("dashTotalSantri").textContent = total;
+        document.getElementById("dashMetaCount").textContent = `${halKeys.length} Halaqah • ${klsKeys.length} Kelas`;
+        document.getElementById("dashSudahRekap").textContent = sudah;
+        document.getElementById("dashBelumRekap").textContent = belum;
+        document.getElementById("dashPersen").textContent = `${persen}%`;
+
+        // Animasikan SVG Circular Progress Ring
+        const circumference = 263.89;
+        const offset = circumference - (persen / 100) * circumference;
+        const ring = document.getElementById("dashRingCircle");
+        if (ring) {
+          ring.style.strokeDashoffset = offset;
+          ring.setAttribute("stroke", persen === 100 ? "#34C759" : "#007AFF");
+        }
+
+        // Render Progres per Halaqah
+        const halContainer = document.getElementById("dashListHalaqah");
+        if (halKeys.length === 0) {
+          halContainer.innerHTML = `<p class="text-sm text-apple-gray py-6 text-center">Belum ada data santri/halaqah.</p>`;
+        } else {
+          halContainer.innerHTML = halKeys.map(h => {
+            const st = halMap[h];
+            const pct = st.total > 0 ? Math.round((st.sudah / st.total) * 100) : 0;
+            const done = pct === 100;
+            return `
+              <div class="p-4 rounded-2xl bg-apple-bg/65 border border-black/[0.03] hover:bg-apple-bg transition">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${done ? "bg-apple-green" : "bg-apple-blue"}"></span>
+                    <span class="font-semibold text-sm text-apple-dark truncate">${escapeHtml(h)}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-medium text-apple-muted">${st.sudah}/${st.total}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${done ? "bg-apple-green/15 text-emerald-700" : "bg-white text-apple-dark"}">${pct}%</span>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-white rounded-full overflow-hidden">
+                  <div class="h-full ${done ? "bg-apple-green" : "bg-apple-blue"} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Render Progres per Kelas
+        const klsContainer = document.getElementById("dashListKelas");
+        if (klsKeys.length === 0) {
+          klsContainer.innerHTML = `<p class="text-sm text-apple-gray py-6 text-center">Belum ada data kelas.</p>`;
+        } else {
+          klsContainer.innerHTML = klsKeys.map(k => {
+            const st = klsMap[k];
+            const pct = st.total > 0 ? Math.round((st.sudah / st.total) * 100) : 0;
+            const done = pct === 100;
+            return `
+              <div class="p-4 rounded-2xl bg-apple-bg/65 border border-black/[0.03] hover:bg-apple-bg transition flex items-center justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="font-semibold text-sm text-apple-dark">Kelas ${escapeHtml(k)}</span>
+                    <span class="text-xs font-medium text-apple-muted">${st.sudah}/${st.total} (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-white rounded-full overflow-hidden">
+                    <div class="h-full ${done ? "bg-apple-green" : "bg-apple-dark"} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                  </div>
+                </div>
+                <button onclick="openKelasFromBeranda('${escapeHtml(k)}')"
+                  class="px-3.5 py-1.5 rounded-full bg-white hover:bg-apple-blue hover:text-white text-xs font-semibold text-apple-dark shadow-apple-soft transition shrink-0">
+                  PDF
+                </button>
+              </div>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        toast("Gagal memuat statistik beranda.", "error");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function openKelasFromBeranda(kelas) {
+      document.getElementById("rekBulan").value = document.getElementById("berBulan").value;
+      document.getElementById("rekTahun").value = document.getElementById("berTahun").value;
+      document.getElementById("rekKelas").value = kelas;
+      switchTab("kelas");
+    }
+
+    // ==================== TAB 1: INPUT REKAP HALAQAH ====================
+    function isRowFilled(r) {
+      return Boolean(r.ziyadah || r.murojaah_sendiri || r.murojaah_teman || r.murojaah_ustadz || r.total_hafalan);
+    }
+
+    function updateInputStats() {
+      const total = currentInputRows.length;
+      const terisi = currentInputRows.filter(isRowFilled).length;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statTerisi").textContent = terisi;
+      document.getElementById("statBelum").textContent = Math.max(0, total - terisi);
+    }
+
+    // Sinkronisasi live saat musyrif mengetik agar status dot & statistik ikut terbarui
+    function handleLiveCellEdit(idx, field, val) {
+      currentInputRows[idx][field] = val.trim();
+      const dot = document.getElementById(`status-dot-${idx}`);
+      if (dot) {
+        const filled = isRowFilled(currentInputRows[idx]);
+        dot.className = `w-2 h-2 rounded-full shrink-0 transition ${filled ? "bg-apple-green" : "bg-apple-gray/50"}`;
+      }
+      updateInputStats();
+    }
+
+    async function loadInputHalaqah() {
+      const halaqah = document.getElementById("inHalaqah").value;
+      if (!halaqah) return;
+      document.getElementById("searchInputHalaqah").value = "";
+      showLoader(true, "Memuat data halaqah...");
+      try {
+        const res = await apiPost({
+          action: "getRekap",
+          tahun: document.getElementById("inTahun").value,
+          bulan: document.getElementById("inBulan").value,
+          filterType: "HALAQAH",
+          filterValue: halaqah
+        });
+        currentInputRows = res.data || [];
+        updateInputStats();
+
+        const tbody = document.getElementById("tbodyInput");
+        if (currentInputRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-apple-gray">Belum ada santri di halaqah ini.</td></tr>`;
+          return;
+        }
+
+        const inputCls = "w-full px-3 py-2 rounded-xl bg-apple-bg/80 border border-transparent focus:bg-white focus:border-apple-blue focus:ring-2 focus:ring-apple-blue/15 text-xs sm:text-sm text-apple-dark placeholder:text-apple-gray outline-none transition";
+        tbody.innerHTML = currentInputRows.map((r, i) => {
+          const filled = isRowFilled(r);
+          const searchStr = `${r.nama} ${r.nis} ${r.kelas}`.toLowerCase();
+          return `
+            <tr data-search="${escapeHtml(searchStr)}" class="hover:bg-apple-bg/40 transition">
+              <td class="py-3 px-4 text-center text-xs font-semibold text-apple-gray">${i + 1}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-full ${getAvatarTone(r.nama)} text-[11px] font-bold flex items-center justify-center shrink-0">
+                    ${escapeHtml(getInitials(r.nama))}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span id="status-dot-${i}" class="w-2 h-2 rounded-full shrink-0 ${filled ? "bg-apple-green" : "bg-apple-gray/50"}"></span>
+                      <span class="font-semibold text-apple-dark truncate">${escapeHtml(r.nama)}</span>
+                    </div>
+                    <div class="text-[11px] text-apple-gray">${escapeHtml(r.nis)}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="px-2.5 py-1 rounded-full bg-apple-bg text-apple-dark text-xs font-semibold">${escapeHtml(r.kelas)}</span>
+              </td>
+              <td class="py-2.5 px-2"><input class="${inputCls}" data-i="${i}" data-f="ziyadah" oninput="handleLiveCellEdit(${i},'ziyadah',this.value)" value="${escapeHtml(r.ziyadah)}" placeholder="mis: 4 Hal"></td>
+              <td class="py-2.5 px-2"><input class="${inputCls}" data-i="${i}" data-f="murojaah_sendiri" oninput="handleLiveCellEdit(${i},'murojaah_sendiri',this.value)" value="${escapeHtml(r.murojaah_sendiri)}" placeholder="mis: 2 Juz"></td>
+              <td class="py-2.5 px-2"><input class="${inputCls}" data-i="${i}" data-f="murojaah_teman" oninput="handleLiveCellEdit(${i},'murojaah_teman',this.value)" value="${escapeHtml(r.murojaah_teman)}" placeholder="mis: 1 Juz"></td>
+              <td class="py-2.5 px-2"><input class="${inputCls}" data-i="${i}" data-f="murojaah_ustadz" oninput="handleLiveCellEdit(${i},'murojaah_ustadz',this.value)" value="${escapeHtml(r.murojaah_ustadz)}" placeholder="mis: 1 Juz"></td>
+              <td class="py-2.5 px-2"><input class="${inputCls} font-semibold text-apple-blue" data-i="${i}" data-f="total_hafalan" oninput="handleLiveCellEdit(${i},'total_hafalan',this.value)" value="${escapeHtml(r.total_hafalan)}" placeholder="mis: 5 Juz"></td>
+              <td class="py-2.5 px-3"><input class="${inputCls}" data-i="${i}" data-f="catatan" oninput="handleLiveCellEdit(${i},'catatan',this.value)" value="${escapeHtml(r.catatan)}" placeholder="Catatan opsional..."></td>
+            </tr>
+          `;
+        }).join("");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    async function simpanRekapHalaqah() {
+      if (currentInputRows.length === 0) return toast("Tidak ada data untuk disimpan.", "error");
+      document.querySelectorAll("#tbodyInput input[data-i]").forEach(inp => {
+        currentInputRows[inp.dataset.i][inp.dataset.f] = inp.value.trim();
+      });
+      updateInputStats();
+
+      showLoader(true, "Menyimpan data mutaba'ah...");
+      try {
+        const res = await apiPost({
+          action: "saveRekapBulk",
+          tahun: document.getElementById("inTahun").value,
+          bulan: document.getElementById("inBulan").value,
+          updatedBy: currentUser.nama,
+          items: currentInputRows
+        });
+        toast(res.message, res.status === "ok" ? "success" : "error");
+      } catch {
+        toast("Gagal menyimpan data.", "error");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // ==================== TAB 2: REKAP GABUNGAN & PDF PER KELAS ====================
+    async function loadRekapKelas() {
+      const kelas = document.getElementById("rekKelas").value;
+      if (!kelas) return;
+      document.getElementById("searchRekapKelas").value = "";
+      showLoader(true, "Menggabungkan data semua halaqah...");
+      try {
+        const res = await apiPost({
+          action: "getRekap",
+          tahun: document.getElementById("rekTahun").value,
+          bulan: document.getElementById("rekBulan").value,
+          filterType: "KELAS",
+          filterValue: kelas
+        });
+        currentKelasRows = res.data || [];
+        const tbody = document.getElementById("tbodyKelas");
+        if (currentKelasRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-apple-gray">Tidak ada data santri di kelas ini.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = currentKelasRows.map((r, i) => {
+          const searchStr = `${r.nama} ${r.halaqah} ${r.nis}`.toLowerCase();
+          return `
+            <tr data-search="${escapeHtml(searchStr)}" class="hover:bg-apple-bg/40 transition">
+              <td class="py-3.5 px-4 text-center text-xs font-semibold text-apple-gray">${i + 1}</td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full ${getAvatarTone(r.nama)} text-[11px] font-bold flex items-center justify-center shrink-0">
+                    ${escapeHtml(getInitials(r.nama))}
+                  </div>
+                  <span class="font-semibold text-apple-dark">${escapeHtml(r.nama)}</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full bg-apple-bg text-xs font-medium text-apple-muted">${escapeHtml(r.halaqah)}</span></td>
+              <td class="py-3.5 px-3 text-apple-dark">${escapeHtml(r.ziyadah) || "-"}</td>
+              <td class="py-3.5 px-3 text-apple-dark">${escapeHtml(r.murojaah_sendiri) || "-"}</td>
+              <td class="py-3.5 px-3 text-apple-dark">${escapeHtml(r.murojaah_teman) || "-"}</td>
+              <td class="py-3.5 px-3 text-apple-dark">${escapeHtml(r.murojaah_ustadz) || "-"}</td>
+              <td class="py-3.5 px-3 font-bold text-apple-blue">${escapeHtml(r.total_hafalan) || "-"}</td>
+              <td class="py-3.5 px-4 text-xs text-apple-muted">${escapeHtml(r.catatan) || "-"}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        toast("Gagal memuat rekap kelas.", "error");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // Helper untuk memuat gambar logo menjadi PNG DataURL agar aman masuk ke jsPDF
+    function loadImageForPdf(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || 120;
+            canvas.height = img.naturalHeight || 120;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function downloadPdfKelas() {
+      if (currentKelasRows.length === 0) return toast("Muat data kelas terlebih dahulu.", "error");
+      showLoader(true, "Menyiapkan dokumen PDF...");
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const s = metaData.settings || {};
+        const kelas = document.getElementById("rekKelas").value;
+        const bulan = document.getElementById("rekBulan").value;
+        const tahun = document.getElementById("rekTahun").value;
+
+        // Logo di kiri Kop Madrasah (jika tersedia)
+        if (s.logo_url) {
+          const logoData = await loadImageForPdf(s.logo_url);
+          if (logoData) {
+            doc.addImage(logoData, "PNG", 16, 9, 17, 17);
+          }
+        }
+
+        // Kop Madrasah (Apple Clean Monochrome + Blue Accent)
+        doc.setTextColor(29, 29, 31);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.text("REKAPITULASI MUTABA'AH TAHFIDZ BULANAN", 148.5, 14, { align: "center" });
+        doc.setFontSize(12);
+        doc.text(s.nama_madrasah || "MADRASAH TAHFIDZ", 148.5, 20, { align: "center" });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(110, 110, 115);
+        doc.text(s.alamat || "", 148.5, 25, { align: "center" });
+
+        doc.setDrawColor(29, 29, 31);
+        doc.setLineWidth(0.5);
+        doc.line(14, 28, 283, 28);
+
+        doc.setTextColor(29, 29, 31);
+        doc.setFontSize(10);
+        doc.text(`Kelas : ${kelas}`, 14, 34);
+        doc.text(`Periode : ${bulan} ${tahun}`, 148.5, 34, { align: "center" });
+        doc.text(`Tahun Ajaran : ${s.tahun_ajaran || "-"}`, 283, 34, { align: "right" });
+
+        doc.autoTable({
+          startY: 38,
+          head: [[
+            "No", "Nama Santri", "Halaqah", "Ziyadah",
+            "Mur. Sendiri", "Mur. Teman", "Mur. Ustadz",
+            "Total Hafalan", "Catatan"
+          ]],
+          body: currentKelasRows.map((r, i) => [
+            i + 1, r.nama, r.halaqah,
+            r.ziyadah || "-", r.murojaah_sendiri || "-",
+            r.murojaah_teman || "-", r.murojaah_ustadz || "-",
+            r.total_hafalan || "-", r.catatan || "-"
+          ]),
+          theme: "grid",
+          styles: { fontSize: 8.5, cellPadding: 2.8, valign: "middle", textColor: [29, 29, 31] },
+          headStyles: { fillColor: [29, 29, 31], textColor: 255, halign: "center", fontStyle: "bold" },
+          alternateRowStyles: { fillColor: [245, 245, 247] },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 10 },
+            7: { fontStyle: "bold", textColor: [0, 122, 255] }
+          }
+        });
+
+        let y = doc.lastAutoTable.finalY + 12;
+        if (y > 168) { doc.addPage(); y = 20; }
+        doc.setTextColor(29, 29, 31);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.text("Mengetahui,", 35, y);
+        doc.text("Kepala Madrasah", 35, y + 5);
+        doc.text(`${s.kota || "Wonogiri"}, ${bulan} ${tahun}`, 215, y);
+        doc.text("Koordinator Tahfidz", 215, y + 5);
+
+        doc.setFont("helvetica", "bold");
+        doc.text(s.kepala_madrasah || "..................................", 35, y + 25);
+        doc.text(s.koordinator_tahfidz || "..................................", 215, y + 25);
+
+        doc.save(`Mutabaah_Kelas_${kelas}_${bulan}_${tahun}.pdf`);
+        toast(`PDF Kelas ${kelas} berhasil diunduh.`);
+      } catch (err) {
+        toast("Gagal membuat file PDF.", "error");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // ==================== ADMIN: SANTRI ====================
+    function renderSantriTable() {
+      document.getElementById("tbodySantri").innerHTML = metaData.santri.map(s => {
+        const searchStr = `${s.NIS} ${s.Nama} ${s.Kelas} ${s.Halaqah}`.toLowerCase();
+        return `
+          <tr data-search="${escapeHtml(searchStr)}" class="hover:bg-apple-bg/40 transition">
+            <td class="py-3 px-4 text-xs font-mono text-apple-muted">${escapeHtml(s.NIS)}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full ${getAvatarTone(s.Nama)} text-[11px] font-bold flex items-center justify-center shrink-0">
+                  ${escapeHtml(getInitials(s.Nama))}
+                </div>
+                <span class="font-semibold text-apple-dark">${escapeHtml(s.Nama)}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-apple-bg text-xs font-semibold">${escapeHtml(s.Kelas)}</span></td>
+            <td class="py-3 px-4 text-apple-muted">${escapeHtml(s.Halaqah)}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="hapusSantri('${escapeHtml(s.ID_Santri)}', '${escapeHtml(s.Nama)}')"
+                class="px-3 py-1 rounded-full text-xs font-semibold text-red-500 hover:bg-red-50 transition">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("formSantri").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showLoader(true);
+      const res = await apiPost({
+        action: "addSantri",
+        nis: document.getElementById("sNis").value.trim(),
+        nama: document.getElementById("sNama").value.trim(),
+        kelas: document.getElementById("sKelas").value.trim(),
+        halaqah: document.getElementById("sHalaqah").value.trim()
+      });
+      showLoader(false);
+      toast(res.message);
+      e.target.reset();
+      loadMeta();
+    });
+
+    async function importBulkSantri() {
+      const raw = document.getElementById("bulkSantriText").value.trim();
+      if (!raw) return toast("Isi data terlebih dahulu.", "error");
+      const items = raw.split("\n").map(line => {
+        const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+        return {
+          nis: (parts[0] || "").trim(),
+          nama: (parts[1] || "").trim(),
+          kelas: (parts[2] || "").trim(),
+          halaqah: (parts[3] || "").trim()
+        };
+      }).filter(x => x.nama && x.kelas && x.halaqah);
+
+      if (items.length === 0) return toast("Format data tidak valid.", "error");
+      showLoader(true, `Mengimpor ${items.length} santri...`);
+      const res = await apiPost({ action: "bulkAddSantri", items });
+      showLoader(false);
+      toast(res.message);
+      document.getElementById("bulkSantriText").value = "";
+      loadMeta();
+    }
+
+    async function hapusSantri(id, nama) {
+      const ok = await customConfirm("Hapus Santri?", `Data santri "${nama}" akan dihapus dari daftar.`);
+      if (!ok) return;
+      showLoader(true);
+      await apiPost({ action: "deleteSantri", id_santri: id });
+      showLoader(false);
+      toast("Santri berhasil dihapus.");
+      loadMeta();
+    }
+
+    // ==================== ADMIN: USERS ====================
+    function renderUsersTable() {
+      document.getElementById("tbodyUsers").innerHTML = metaData.users.map(u => `
+        <tr class="hover:bg-apple-bg/40 transition">
+          <td class="py-3 px-4 font-mono text-xs text-apple-dark">${escapeHtml(u.username)}</td>
+          <td class="py-3 px-4 font-semibold text-apple-dark">${escapeHtml(u.nama)}</td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              u.role === "ADMIN" ? "bg-apple-dark text-white" : "bg-apple-blue/10 text-apple-blue"
+            }">${escapeHtml(u.role)}</span>
+          </td>
+          <td class="py-3 px-4 text-apple-muted">${escapeHtml(u.halaqah)}</td>
+          <td class="py-3 px-4 text-right">
+            ${u.username !== "admin"
+              ? `<button onclick="hapusUser('${escapeHtml(u.username)}')" class="px-3 py-1 rounded-full text-xs font-semibold text-red-500 hover:bg-red-50 transition">Hapus</button>`
+              : `<span class="text-xs text-apple-gray">Utama</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("formUser").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showLoader(true);
+      const res = await apiPost({
+        action: "addUser",
+        username: document.getElementById("uUser").value.trim(),
+        password: document.getElementById("uPass").value.trim(),
+        nama: document.getElementById("uNama").value.trim(),
+        role: "HALAQAH",
+        halaqah: document.getElementById("uHalaqah").value.trim()
+      });
+      showLoader(false);
+      toast(res.message, res.status === "ok" ? "success" : "error");
+      if (res.status === "ok") { e.target.reset(); loadMeta(); }
+    });
+
+    async function hapusUser(username) {
+      const ok = await customConfirm("Hapus Akun?", `Akun "${username}" tidak akan bisa login lagi.`);
+      if (!ok) return;
+      showLoader(true);
+      await apiPost({ action: "deleteUser", username });
+      showLoader(false);
+      toast("Akun berhasil dihapus.");
+      loadMeta();
+    }
+
+    // ==================== ADMIN: SETTINGS ====================
+    function updateLogoPreview(url) {
+      const img = document.getElementById("logoPreviewImg");
+      const empty = document.getElementById("logoPreviewEmpty");
+      const clean = (url || "").trim();
+      if (clean) {
+        img.src = clean;
+        img.classList.remove("hidden");
+        empty.classList.add("hidden");
+      } else {
+        img.src = "";
+        img.classList.add("hidden");
+        empty.classList.remove("hidden");
+      }
+    }
+
+    function clearLogo() {
+      document.getElementById("setLogoUrl").value = "";
+      document.getElementById("setLogoFile").value = "";
+      updateLogoPreview("");
+    }
+
+    // Kompres otomatis gambar yang diunggah agar ringan disimpan di Google Sheets
+    document.getElementById("setLogoFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 200;
+          const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/png");
+          document.getElementById("setLogoUrl").value = compressed;
+          updateLogoPreview(compressed);
+          toast("Logo siap. Klik Simpan Pengaturan untuk menerapkan.");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function fillSettingsForm() {
+      const s = metaData.settings || {};
+      document.getElementById("setLogoUrl").value = s.logo_url || "";
+      updateLogoPreview(s.logo_url || "");
+      document.getElementById("setNama").value = s.nama_madrasah || "";
+      document.getElementById("setAlamat").value = s.alamat || "";
+      document.getElementById("setKota").value = s.kota || "";
+      document.getElementById("setTA").value = s.tahun_ajaran || "";
+      document.getElementById("setKepmad").value = s.kepala_madrasah || "";
+      document.getElementById("setKoord").value = s.koordinator_tahfidz || "";
+    }
+
+    document.getElementById("formSettings").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showLoader(true);
+      const settingsPayload = {
+        logo_url: document.getElementById("setLogoUrl").value.trim(),
+        nama_madrasah: document.getElementById("setNama").value.trim(),
+        alamat: document.getElementById("setAlamat").value.trim(),
+        kota: document.getElementById("setKota").value.trim(),
+        tahun_ajaran: document.getElementById("setTA").value.trim(),
+        kepala_madrasah: document.getElementById("setKepmad").value.trim(),
+        koordinator_tahfidz: document.getElementById("setKoord").value.trim()
+      };
+      const res = await apiPost({
+        action: "saveSettings",
+        settings: settingsPayload
+      });
+      showLoader(false);
+      toast(res.message);
+      applyBranding(settingsPayload);
+      loadMeta();
+    });
+  </script>
+</body>
+</html>
